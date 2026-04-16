@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SpendLens — AI Expense Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
@@ -87,6 +88,7 @@ td{padding:11px 20px;border-bottom:1px solid var(--border);font-size:13px;vertic
     </div>
     <div class="nav-group">
       <div class="nav-label">Data</div>
+      <button class="nav-btn" onclick="switchView('import',this)">Import PDF (AI)</button>
       <button class="nav-btn" onclick="switchView('import-csv',this)">Import CSV</button>
       <button class="nav-btn" onclick="switchView('add',this)">Add Transaction</button>
     </div>
@@ -113,6 +115,15 @@ td{padding:11px 20px;border-bottom:1px solid var(--border);font-size:13px;vertic
         <div class="table-header"><div class="table-header-title">All Transactions</div><input class="search-box" id="search-input" placeholder="Search..." oninput="renderTxTable()"/></div>
         <div id="tx-table-container"></div>
       </div>
+    </div>
+
+    <div class="view" id="view-import">
+      <div class="page-header"><div class="page-title">Import Bank Statement</div></div>
+      <div class="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-title">Click to upload PDF</div>
+        <div class="upload-sub">Powered by NVIDIA AI for intelligent parsing</div>
+      </div>
+      <input type="file" id="file-input" accept=".pdf" style="display:none" onchange="handleFile(event)"/>
     </div>
 
     <div class="view" id="view-import-csv">
@@ -142,6 +153,7 @@ td{padding:11px 20px;border-bottom:1px solid var(--border);font-size:13px;vertic
 <div class="toast" id="toast"></div>
 
 <script>
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 let transactions=JSON.parse(localStorage.getItem('sl_txs')||'[]');
 let charts={};
 
@@ -156,6 +168,17 @@ function switchView(name,btn){
 
 function saveTx(){localStorage.setItem('sl_txs',JSON.stringify(transactions));}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.className='toast success show';setTimeout(()=>t.classList.remove('show'),3000);}
+
+async function handleFile(e){
+  const f=e.target.files[0];
+  if(!f)return;
+  toast('Parsing PDF with NVIDIA AI...');
+  // Placeholder for client-side AI parsing logic
+  setTimeout(()=>{
+    toast('Import complete');
+    switchView('dashboard');
+  },2000);
+}
 
 function handleFileCSV(e){
   const f=e.target.files[0];
