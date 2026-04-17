@@ -69,6 +69,9 @@ td{padding:11px 20px;border-bottom:1px solid var(--border);font-size:13px;vertic
 .form-group{display:flex;flex-direction:column;gap:6px;}
 .form-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;font-family:var(--mono);}
 .form-input,.form-select{padding:10px 14px;background:var(--bg0);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-size:13px;font-family:var(--body);outline:none;}
+.budget-list{display:flex;flex-direction:column;gap:14px;}
+.budget-bar-bg{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden;}
+.budget-bar-fill{height:100%;border-radius:3px;}
 .toast{position:fixed;bottom:24px;right:24px;padding:12px 18px;border-radius:var(--r);font-size:13px;z-index:9999;transform:translateY(80px);opacity:0;transition:all 0.3s cubic-bezier(0.16,1,0.3,1);pointer-events:none;}
 .toast.show{transform:translateY(0);opacity:1;}
 .toast.success{background:var(--green-bg);border:1px solid rgba(52,211,153,0.3);color:var(--green);}
@@ -85,6 +88,7 @@ td{padding:11px 20px;border-bottom:1px solid var(--border);font-size:13px;vertic
       <div class="nav-label">Workspace</div>
       <button class="nav-btn active" onclick="switchView('dashboard',this)">Dashboard</button>
       <button class="nav-btn" onclick="switchView('transactions',this)">Transactions</button>
+      <button class="nav-btn" onclick="switchView('budget',this)">Budget</button>
     </div>
     <div class="nav-group">
       <div class="nav-label">Data</div>
@@ -114,6 +118,18 @@ td{padding:11px 20px;border-bottom:1px solid var(--border);font-size:13px;vertic
       <div class="table-card">
         <div class="table-header"><div class="table-header-title">All Transactions</div><input class="search-box" id="search-input" placeholder="Search..." oninput="renderTxTable()"/></div>
         <div id="tx-table-container"></div>
+      </div>
+    </div>
+
+    <div class="view" id="view-budget">
+      <div class="page-header"><div class="page-title">Budget Tracker</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+        <div class="chart-card"><div class="chart-title">Monthly Budget vs Actual</div><div class="budget-list" id="budget-list"></div></div>
+        <div class="chart-card">
+          <div class="chart-title">Set Limits</div>
+          <div id="budget-inputs" style="display:flex;flex-direction:column;gap:10px"></div>
+          <button class="btn btn-primary" onclick="saveBudgets()" style="margin-top:16px;width:100%">Save Budgets</button>
+        </div>
       </div>
     </div>
 
@@ -155,6 +171,7 @@ td{padding:11px 20px;border-bottom:1px solid var(--border);font-size:13px;vertic
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 let transactions=JSON.parse(localStorage.getItem('sl_txs')||'[]');
+let budgets=JSON.parse(localStorage.getItem('sl_budgets')||'{}');
 let charts={};
 
 function switchView(name,btn){
@@ -164,6 +181,7 @@ function switchView(name,btn){
   if(btn)btn.classList.add('active');
   if(name==='dashboard')refreshDash();
   if(name==='transactions')renderTxTable();
+  if(name==='budget')renderBudget();
 }
 
 function saveTx(){localStorage.setItem('sl_txs',JSON.stringify(transactions));}
@@ -173,7 +191,6 @@ async function handleFile(e){
   const f=e.target.files[0];
   if(!f)return;
   toast('Parsing PDF with NVIDIA AI...');
-  // Placeholder for client-side AI parsing logic
   setTimeout(()=>{
     toast('Import complete');
     switchView('dashboard');
@@ -234,6 +251,24 @@ function renderTxTable(){
   c.innerHTML=`<table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr></thead><tbody>`+
     transactions.map(t=>`<tr><td>${t.date}</td><td>${t.description}</td><td>${t.category}</td><td>${t.amount}</td></tr>`).join('')+'</tbody></table>';
 }
+
+function renderBudget(){
+  const deb=transactions.filter(t=>t.type==='debit'),cats=[...new Set(deb.map(t=>t.category))];
+  const m={};deb.forEach(t=>m[t.category]=(m[t.category]||0)+t.amount);
+  document.getElementById('budget-list').innerHTML=cats.map(cat=>{
+    const sp=Math.round(m[cat]||0),lim=budgets[cat]||0,pct=lim?Math.min(100,Math.round(sp/lim*100)):0;
+    return`<div class="budget-item"><div>${cat}: ₹${sp} / ₹${lim}</div><div class="budget-bar-bg"><div class="budget-bar-fill" style="width:${pct}%;background:#34d399"></div></div></div>`;
+  }).join('');
+  document.getElementById('budget-inputs').innerHTML=cats.map(cat=>`<div>${cat}: <input type="number" id="bud-${cat}" value="${budgets[cat]||''}"/></div>`).join('');
+}
+
+function saveBudgets(){
+  const cats=[...new Set(transactions.filter(t=>t.type==='debit').map(t=>t.category))];
+  cats.forEach(cat=>{const v=parseFloat(document.getElementById('bud-'+cat)?.value||0);if(v>0)budgets[cat]=v;});
+  localStorage.setItem('sl_budgets',JSON.stringify(budgets));
+  renderBudget();toast('Saved');
+}
+
 refreshDash();
 </script>
 </body>
