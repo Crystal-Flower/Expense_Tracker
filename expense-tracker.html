@@ -22,6 +22,12 @@
   --display:'Syne',sans-serif;--body:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
   --r:12px;--r-lg:18px;
 }
+.light-theme {
+  --bg0:#f8fafc;--bg1:#ffffff;--bg2:#f1f5f9;--bg3:#e2e8f0;--bg4:#cbd5e1;
+  --border:rgba(0,0,0,0.06);--border2:rgba(0,0,0,0.1);
+  --text:#0f172a;--text2:#475569;--text3:#94a3b8;
+  --accent:#3b82f6;--accent-glow:rgba(59,130,246,0.1);
+}
 *{box-sizing:border-box;margin:0;padding:0;}
 body{background:var(--bg0);color:var(--text);font-family:var(--body);font-size:14px;min-height:100vh;line-height:1.5;transition: background 0.3s, color 0.3s;}
 .app{display:grid;grid-template-columns:230px 1fr;min-height:100vh;}
@@ -100,6 +106,9 @@ td{padding:11px 20px;border-bottom:1px solid var(--border);font-size:13px;vertic
       <button class="nav-btn" onclick="switchView('import',this)">Import PDF (AI)</button>
       <button class="nav-btn" onclick="switchView('import-csv',this)">Import CSV</button>
       <button class="nav-btn" onclick="switchView('add',this)">Add Transaction</button>
+    </div>
+    <div class="nav-group" style="margin-top:auto">
+      <button class="nav-btn" onclick="toggleTheme()">Toggle Light Mode</button>
     </div>
   </aside>
 
@@ -213,6 +222,11 @@ function switchView(name,btn){
   if(name==='budget')renderBudget();
 }
 
+function toggleTheme() {
+  document.body.classList.toggle('light-theme');
+  refreshDash();
+}
+
 function saveTx(){localStorage.setItem('sl_txs',JSON.stringify(transactions));}
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.className='toast success show';setTimeout(()=>t.classList.remove('show'),3000);}
 
@@ -277,25 +291,26 @@ function addMsg(role,text){
 }
 
 function refreshDash(){
+  const isLight = document.body.classList.contains('light-theme');
   const deb=transactions.filter(t=>t.type==='debit'),total=deb.reduce((s,t)=>s+t.amount,0);
   document.getElementById('stat-total').textContent='₹'+total;
-  drawTimeline();drawDonut();
+  drawTimeline(isLight);drawDonut(isLight);
 }
 
-function drawTimeline(){
+function drawTimeline(isLight){
   const deb=transactions.filter(t=>t.type==='debit'),m={};
   deb.forEach(t=>{m[t.date]=(m[t.date]||0)+t.amount;});
   const s=Object.entries(m).sort(([a],[b])=>a.localeCompare(b));
   if(charts.tl)charts.tl.destroy();
-  charts.tl=new Chart(document.getElementById('timeline-chart'),{type:'line',data:{labels:s.map(([d])=>d),datasets:[{label:'Spending',data:s.map(([,v])=>v),borderColor:'#5b8dee',tension:0.4}]}});
+  charts.tl=new Chart(document.getElementById('timeline-chart'),{type:'line',data:{labels:s.map(([d])=>d),datasets:[{label:'Spending',data:s.map(([,v])=>v),borderColor:isLight?'#3b82f6':'#5b8dee',tension:0.4}]}});
 }
 
-function drawDonut(){
+function drawDonut(isLight){
   const deb=transactions.filter(t=>t.type==='debit'),m={};
   deb.forEach(t=>m[t.category]=(m[t.category]||0)+t.amount);
   const e=Object.entries(m);
   if(charts.cat)charts.cat.destroy();
-  charts.cat=new Chart(document.getElementById('category-chart'),{type:'doughnut',data:{labels:e.map(([c])=>c),datasets:[{data:e.map(([,v])=>v)}]}});
+  charts.cat=new Chart(document.getElementById('category-chart'),{type:'doughnut',data:{labels:e.map(([c])=>c),datasets:[{data:e.map(([,v])=>v),borderColor:isLight?'#fff':'#131620'}]}});
 }
 
 function renderTxTable(){
